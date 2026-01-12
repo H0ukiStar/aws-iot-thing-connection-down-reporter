@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: "AWS::Serverless-2016-10-31"
+Description: "IoT Thing Connection Down Reporter"
+
+Resources:
+  IoTThingConnectionDownReporter:
+    Type: "AWS::Serverless::Function"
+    Properties:
+      Description: "IoT Thing の接続が切れた際に、該当の Thing の Device Shadow を更新する Lambda 関数"
+      Events:
+        IoTThingConnectionDownEvent:
+          Type: "IoTRule"
+          Properties:
+            Sql: "SELECT * FROM '$aws/events/presence/disconnected/+'"
+      FunctionName: "iot-thing-connection-down-reporter"
+      Handler: "lambda_function.lambda_handler"
+      MemorySize: 128
+      PackageType: "Zip"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            - Effect: "Allow"
+              Action: "iot:UpdateThingShadow"
+              Resource: !Sub "arn:aws:iot:${AWS::Region}:${AWS::AccountId}:thing/*"
+      Timeout: 10
+      Runtime: "python3.13"
